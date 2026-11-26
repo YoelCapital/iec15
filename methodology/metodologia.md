@@ -1,6 +1,6 @@
 # Metodología — Índice Equiponderado Chile 15 (IEC15)
 
-**Versión 0.4** · 24 de septiembre de 2026
+**Versión 0.5** · 24 de septiembre de 2026
 
 Este documento fija las reglas del índice antes de calcular cualquier resultado, para que el backtest no pueda ajustarse a posteriori. Es un índice educativo y no constituye asesoría de inversión.
 
@@ -8,6 +8,7 @@ Este documento fija las reglas del índice antes de calcular cualquier resultado
 
 | Versión | Fecha | Cambio |
 | --- | --- | --- |
+| 0.5 | 24-sep-2026 | Precisiones operativas para el cálculo: fechas en día no hábil, ejecución del rebalanceo extraordinario, precios faltantes, uso de precios ajustados por splits, dividendos extraordinarios (limitación) y definición de rotación. Escritas antes de calcular el primer nivel del índice |
 | 0.4 | 24-sep-2026 | La presencia bursátil (1.000 UF) se reemplaza por la frecuencia de negociación de MSCI (80% nuevas, 70% vigentes, 3 meses), porque la validación contra casos oficiales mostró que el volumen de Yahoo no permite medir un umbral en UF (sección 3). Se definen el universo de candidatas, el calendario de días hábiles y la composición inicial, y se documentan las limitaciones de datos. Cambio decidido antes de calcular cualquier retorno del índice |
 | 0.3 | 23-sep-2026 | El benchmark pasa a ser el S&P CLX IPSA diario (Investing.com), validado contra la serie oficial del Banco Central. Se precisa que el último día del backtest es el 15-jul-2026, porque el 16-jul fue feriado. No cambia ninguna regla de cálculo del índice, por lo que no requiere consulta |
 | 0.2 | 22-sep-2026 | Se fija la fecha de lanzamiento, el fin del backtest (16-jul-2026), una regla de validación de datos y la fuente del benchmark. Cambio previo al cálculo en vivo, por lo que no aplica el plazo de consulta de la sección 7 |
@@ -88,15 +89,21 @@ En cada rebalanceo todas las acciones vuelven a pesar lo mismo: 1/15, es decir, 
 
 **Tope de resguardo:** si al cierre de cualquier día un componente supera 10% del índice, se hace un rebalanceo extraordinario a pesos iguales, efectivo tras el cierre del quinto día hábil siguiente. Con 15 acciones esto solo ocurre si una acción sube cerca de 50% más que el resto en un trimestre.
 
+- Las unidades del rebalanceo extraordinario se fijan con los precios de cierre del día en que se superó el tope.
+- Mientras hay un rebalanceo extraordinario pendiente, no se gatilla otro.
+- Si antes de su fecha efectiva ocurre un rebalanceo programado, el extraordinario se cancela.
+
+**Rotación (turnover):** en cada rebalanceo se mide como la mitad de la suma de las diferencias absolutas entre los pesos justo antes y justo después del cambio.
+
 | Evento | Cuándo |
 | --- | --- |
 | Fecha de referencia (datos de selección) | Cierre del tercer viernes de febrero, mayo, agosto y noviembre |
 | Anuncio de la nueva composición | 5 días hábiles antes de la fecha efectiva |
 | Precios para fijar las unidades | Cierre de 7 días hábiles antes de la fecha efectiva, como hace S&P |
-| Fecha de referencia en día no hábil | Se usa el último día hábil anterior |
+| Fecha de referencia, efectiva o base en día no hábil | Se usa el último día hábil anterior |
 | Fecha efectiva | Después del cierre del tercer viernes de marzo, junio, septiembre y diciembre |
 
-**Composición inicial:** la selección con fecha de referencia 15-nov-2019 define los componentes al 31-dic-2019. Las unidades se fijan con los precios de cierre del 31-dic-2019, para que el índice parta con pesos exactamente iguales.
+**Composición inicial:** la selección con fecha de referencia 15-nov-2019 define los componentes en la fecha base. Las unidades se fijan con los precios de cierre de la fecha base, para que el índice parta con pesos exactamente iguales. Si el 31-dic-2019 no fue día hábil, la fecha base es el último día hábil anterior.
 
 Como en los rebalanceos siguientes las unidades se fijan con precios de 7 días antes, los pesos efectivos quedan cerca de 6,67%, no exactos. Es la práctica de S&P y evita usar información que no estaba disponible al anunciar el cambio.
 
@@ -122,11 +129,13 @@ $$
 D_{\text{nuevo}} = \frac{\sum_{i} Q_i^{\text{nuevo}} \, P_{i,e}}{I_e}
 $$
 
-| Evento | Tratamiento en v0.1 (Price Return) |
+**Precios faltantes:** si un componente no tiene precio de cierre un día hábil, se usa su último cierre disponible.
+
+| Evento | Tratamiento (Price Return) |
 | --- | --- |
-| Split o agrupación de acciones (razón k) | Se multiplican las unidades por k; el divisor no cambia |
+| Split o agrupación de acciones (razón k) | Se usan precios de cierre ajustados por splits (Yahoo Finance). Es equivalente a multiplicar las unidades por k en la fecha del split, sin cambio en el divisor |
 | Dividendo ordinario en efectivo | Sin ajuste: el precio cae y el índice lo refleja. Se reinvierte en la versión Total Return (v0.2) |
-| Dividendo extraordinario | Se ajusta el divisor, como en los índices de precio de S&P |
+| Dividendo extraordinario | Regla general: se ajusta el divisor, como en los índices de precio de S&P. En v0.5 no se aplica, porque las fuentes gratuitas no distinguen de forma confiable los dividendos extraordinarios de los ordinarios. Es una limitación conocida: el índice puede caer en la fecha de un dividendo extraordinario |
 | Spin-off | La nueva acción entra a precio cero sin efecto en el divisor y sale en el siguiente rebalanceo |
 | Fusión, adquisición o deslistado | Sale al último precio de cierre; se ajusta el divisor; el cupo se llena en el siguiente rebalanceo |
 | Suspensión de 60 días o más | Sale en la siguiente revisión a precio cero, como en el S&P/CLX |
