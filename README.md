@@ -29,6 +29,8 @@ El volumen de Yahoo Finance no es comparable entre años: contra los montos tran
 
 ## Resultados hipotéticos (30-dic-2019 al 15-jul-2026)
 
+![IEC15 vs IPSA, base 1.000, con caída desde máximo. Rendimiento hipotético (backtest).](docs/iec15_vs_ipsa.png)
+
 | Métrica | IEC15 | IPSA |
 | --- | ---: | ---: |
 | Retorno total | +46,0% | +134,4% |
